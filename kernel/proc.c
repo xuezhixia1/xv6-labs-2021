@@ -302,6 +302,7 @@ fork(void)
   np->cwd = idup(p->cwd);
 
   safestrcpy(np->name, p->name, sizeof(p->name));
+  np -> tracemask = p -> tracemask;
 
   pid = np->pid;
 
@@ -653,4 +654,18 @@ procdump(void)
     printf("%d %s %s", p->pid, state, p->name);
     printf("\n");
   }
+}
+
+uint64
+nproc(void){
+  int n = 0;
+  struct proc *p;
+
+  for (p = proc; p < &proc[NPROC]; p++){
+    acquire(&p -> lock);
+    if (p -> state != UNUSED) n++;
+    release(&p -> lock);
+  }
+
+  return (uint64)n;
 }

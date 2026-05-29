@@ -80,11 +80,11 @@ kvminithart()
 pte_t *
 walk(pagetable_t pagetable, uint64 va, int alloc)
 {
-  if(va >= MAXVA)
+  if(va >= MAXVA) // MAXVA = 1l << (9 + 9 + 9 + 11)
     panic("walk");
 
   for(int level = 2; level > 0; level--) {
-    pte_t *pte = &pagetable[PX(level, va)];
+    pte_t *pte = &pagetable[PX(level, va)]; // &pagetable[i] 就是第 i 个 PTE 在内存里的地址
     if(*pte & PTE_V) {
       pagetable = (pagetable_t)PTE2PA(*pte);
     } else {
@@ -431,4 +431,29 @@ copyinstr(pagetable_t pagetable, char *dst, uint64 srcva, uint64 max)
   } else {
     return -1;
   }
+}
+
+void
+vmprint_walk(pagetable_t pagetable, int depth)
+{
+  for (int i = 0; i < 512; i++){
+    pte_t pte = pagetable[i];
+    if (!(pte & PTE_V)) continue;
+
+    for (int j = 0; j <= depth; j++){
+      printf(" ..");
+    }
+    printf("%d: pte %p pa %p\n", i, pte, PTE2PA(pte));
+
+    if ((pte & PTE_V) && (pte & (PTE_R | PTE_W | PTE_W)) == 0){
+      uint64 child = PTE2PA(pte);
+      vmprint_walk((pagetable_t)child, ++depth);
+    }
+  }
+}
+
+void vmprint(pagetable_t pagetable)
+{
+  printf("page table %p\n", pagetable);
+  vmprint_walk(pagetable, 0);
 }

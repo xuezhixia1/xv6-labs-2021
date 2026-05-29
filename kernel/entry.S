@@ -13,7 +13,7 @@ _entry:
         li a0, 1024*4
 	csrr a1, mhartid
         addi a1, a1, 1
-        mul a0, a0, a1
+        mul a0, a0, a1 # 4096 * (hartid + 1)
         add sp, sp, a0
 	# jump to start() in start.c
         call start

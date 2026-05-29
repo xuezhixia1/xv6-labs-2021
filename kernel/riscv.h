@@ -19,6 +19,7 @@ static inline uint64
 r_mstatus()
 {
   uint64 x;
+  // 分配一个通用寄存器，让汇编指令往里写值，然后把那个寄存器的值在汇编执行完毕后赋给x
   asm volatile("csrr %0, mstatus" : "=r" (x) );
   return x;
 }
@@ -26,6 +27,7 @@ r_mstatus()
 static inline void 
 w_mstatus(uint64 x)
 {
+  // 把某个寄存器的值写入 mstatus 这个 CSR
   asm volatile("csrw mstatus, %0" : : "r" (x));
 }
 
@@ -198,7 +200,7 @@ w_pmpaddr0(uint64 x)
 
 #define MAKE_SATP(pagetable) (SATP_SV39 | (((uint64)pagetable) >> 12))
 
-// supervisor address translation and protection;
+// satp: supervisor address translation and protection;
 // holds the address of the page table.
 static inline void 
 w_satp(uint64 x)
@@ -343,6 +345,7 @@ sfence_vma()
 #define PTE_W (1L << 2)
 #define PTE_X (1L << 3)
 #define PTE_U (1L << 4) // 1 -> user can access
+#define PTE_A (1L << 6) // Accessed
 
 // shift a physical address to the right place for a PTE.
 #define PA2PTE(pa) ((((uint64)pa) >> 12) << 10)
@@ -353,7 +356,7 @@ sfence_vma()
 
 // extract the three 9-bit page table indices from a virtual address.
 #define PXMASK          0x1FF // 9 bits
-#define PXSHIFT(level)  (PGSHIFT+(9*(level)))
+#define PXSHIFT(level)  (PGSHIFT+(9*(level))) // PGSHIFT = 12
 #define PX(level, va) ((((uint64) (va)) >> PXSHIFT(level)) & PXMASK)
 
 // one beyond the highest possible virtual address.

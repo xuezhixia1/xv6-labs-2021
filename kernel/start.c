@@ -22,20 +22,26 @@ start()
 {
   // set M Previous Privilege mode to Supervisor, for mret.
   unsigned long x = r_mstatus();
-  x &= ~MSTATUS_MPP_MASK;
-  x |= MSTATUS_MPP_S;
+  x &= ~MSTATUS_MPP_MASK; // reset
+  x |= MSTATUS_MPP_S; // set s-mode
   w_mstatus(x);
 
-  // set M Exception Program Counter to main, for mret.
+  // set M Exception Program Counter to main, for mret. 把mepc写成main的地址
   // requires gcc -mcmodel=medany
   w_mepc((uint64)main);
 
   // disable paging for now.
+  // satp: supervisor address translation and protection
   w_satp(0);
 
   // delegate all interrupts and exceptions to supervisor mode.
+  // medeleg: machine exception delegation
+  // mideleg: machine interrupt delegation
   w_medeleg(0xffff);
   w_mideleg(0xffff);
+  // EIE: S-mode External Interrupt Enable 外部中断
+  // STIE: S-mode Timer Interrupt Enable 定时器中断
+  // SSIE 是 S-mode Software Interrupt Enable 软件中断
   w_sie(r_sie() | SIE_SEIE | SIE_STIE | SIE_SSIE);
 
   // configure Physical Memory Protection to give supervisor mode
@@ -66,6 +72,7 @@ timerinit()
 
   // ask the CLINT for a timer interrupt.
   int interval = 1000000; // cycles; about 1/10th second in qemu.
+  // // 当 mtime ≥ mtimecmp[id] 时，触发 CPU id 的 M-mode 时钟中断
   *(uint64*)CLINT_MTIMECMP(id) = *(uint64*)CLINT_MTIME + interval;
 
   // prepare information in scratch[] for timervec.

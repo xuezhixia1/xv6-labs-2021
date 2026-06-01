@@ -141,6 +141,16 @@ found:
   p->context.ra = (uint64)forkret;
   p->context.sp = p->kstack + PGSIZE;
 
+  if ((p -> alarmtf = (struct trapframe *)kalloc()) == 0){
+    freeproc(p);
+    release(&p -> lock);
+    return 0;
+  }
+  p -> interval = 0;
+  p -> handler = 0;
+  p -> counter = 0;
+  p -> isalarm = 0;
+
   return p;
 }
 
@@ -153,6 +163,9 @@ freeproc(struct proc *p)
   if(p->trapframe)
     kfree((void*)p->trapframe);
   p->trapframe = 0;
+  if(p->alarmtf)
+    kfree((void*)p->alarmtf);
+  p->alarmtf = 0;
   if(p->pagetable)
     proc_freepagetable(p->pagetable, p->sz);
   p->pagetable = 0;

@@ -67,6 +67,7 @@ sys_sleep(void)
       release(&tickslock);
       return -1;
     }
+    backtrace();
     sleep(&ticks, &tickslock);
   }
   release(&tickslock);
@@ -94,4 +95,28 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+uint64
+sys_sigalarm(void)
+{
+  int interval;
+  uint64 handler;
+
+  if (argint(0, &interval) < 0)
+    return -1;
+  if (argaddr(1, &handler) < 0)
+    return -1;
+
+  myproc() -> interval = interval;
+  myproc() -> handler = handler;
+  myproc() -> counter = 0;
+  return 0;
+}
+
+uint64
+sys_sigreturn(void){
+  *myproc() -> trapframe = *myproc() -> alarmtf;
+  myproc() -> isalarm = 0;
+  return myproc() -> trapframe -> a0; // xv6 会把系统调用的返回值塞给 a0
 }

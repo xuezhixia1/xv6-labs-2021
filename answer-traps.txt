@@ -1,0 +1,7 @@
+1. a0 to a7
+2. no call f and g
+3. 0x616
+4. 0x38
+5. He110, World
+6. change i to 0x726c6400, dont need to change 57616
+7. who knows the value in a2

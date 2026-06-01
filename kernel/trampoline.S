@@ -22,7 +22,7 @@ uservec:
         #
         # sscratch points to where the process's p->trapframe is
         # mapped into user space, at TRAPFRAME.
-        #
+        # 只要用户程序正在运行，sscratch 中始终保存着当前进程的 TRAPFRAME 虚拟地址
         
 	# swap a0 and sscratch
         # so that a0 is TRAPFRAME

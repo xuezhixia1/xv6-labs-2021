@@ -102,6 +102,11 @@ endif
 CFLAGS += $(XCFLAGS)
 CFLAGS += -MD
 CFLAGS += -mcmodel=medany
+CFLAGS += -Wno-error=incompatible-pointer-types
+# Pin the ISA: modern toolchains (gcc >= 14) default to a much richer
+# profile (B, V, Zcb, ...) than qemu's "-cpu rv64" implements, which
+# makes the kernel die on an illegal instruction before it can print.
+CFLAGS += -march=rv64gc
 CFLAGS += -ffreestanding -fno-common -nostdlib -mno-relax
 CFLAGS += -I.
 CFLAGS += $(shell $(CC) -fno-stack-protector -E -x c /dev/null >/dev/null 2>&1 && echo -fno-stack-protector)
@@ -122,6 +127,10 @@ endif
 ifneq ($(shell $(CC) -dumpspecs 2>/dev/null | grep -e '[^f]nopie'),)
 CFLAGS += -fno-pie -nopie
 endif
+
+# The .S files are built by make's built-in rule, which uses ASFLAGS
+# (not CFLAGS) -- without this they get compiled with no flags at all.
+ASFLAGS = $(CFLAGS)
 
 LDFLAGS = -z max-page-size=4096
 
@@ -294,7 +303,7 @@ endif
 
 FWDPORT = $(shell expr `id -u` % 5000 + 25999)
 
-QEMUOPTS = -machine virt -bios none -kernel $K/kernel -m 128M -smp $(CPUS) -nographic
+QEMUOPTS = -machine virt -cpu rv64 -bios none -kernel $K/kernel -m 128M -smp $(CPUS) -nographic
 QEMUOPTS += -drive file=fs.img,if=none,format=raw,id=x0
 QEMUOPTS += -device virtio-blk-device,drive=x0,bus=virtio-mmio-bus.0
 
